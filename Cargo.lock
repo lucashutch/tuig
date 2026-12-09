@@ -657,9 +657,9 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "opentui"
-version = "0.9.7"
+version = "0.9.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "837759c1c31ba219383bad833bd76608b70a5850c2321e1f83405b9c856c5cd4"
+checksum = "2df3f7717bf647071799e899b634f8d50cf841455d7ae401398c0c8dc930a819"
 dependencies = [
  "libc",
  "opentui-sys",
@@ -675,9 +675,9 @@ dependencies = [
 
 [[package]]
 name = "opentui-sys"
-version = "0.9.7"
+version = "0.9.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "74fb68b041aef76af4640b7ccc232a7141bac6a92264a00ffc353dd4dba5c90e"
+checksum = "7c33ce61d5dfa4edfbe221ed3f3b3794aa3b274d6ff17a7131f79af47faba21a"
 
 [[package]]
 name = "percent-encoding"
