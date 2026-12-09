@@ -165,7 +165,7 @@ pub async fn check_for_update(
 }
 
 /// The release platform of this build, as it appears in asset names, or `None` when no release
-/// is built for it. `scripts/package.sh` builds the four platforms that [`platform_for`] lists.
+/// is built for it. `scripts/package.sh` builds the three platforms that [`platform_for`] lists.
 pub fn current_platform() -> Option<&'static str> {
     platform_for(std::env::consts::OS, std::env::consts::ARCH)
 }
@@ -177,7 +177,6 @@ fn platform_for(os: &str, arch: &str) -> Option<&'static str> {
         ("linux", "x86_64") => Some("x86_64-linux"),
         ("linux", "aarch64") => Some("aarch64-linux"),
         ("macos", "aarch64") => Some("aarch64-macos"),
-        ("macos", "x86_64") => Some("x86_64-macos"),
         _ => None,
     }
 }
@@ -531,12 +530,12 @@ mod tests {
             ("linux", "x86_64", "x86_64-linux"),
             ("linux", "aarch64", "aarch64-linux"),
             ("macos", "aarch64", "aarch64-macos"),
-            ("macos", "x86_64", "x86_64-macos"),
         ] {
             assert_eq!(platform_for(os, arch), Some(platform), "{os} {arch}");
         }
         for (os, arch) in [
             ("windows", "x86_64"),
+            ("macos", "x86_64"),
             ("linux", "riscv64"),
             ("linux", "x86"),
             ("freebsd", "x86_64"),
@@ -547,12 +546,7 @@ mod tests {
 
     #[test]
     fn names_the_release_asset_for_each_platform() {
-        for platform in [
-            "x86_64-linux",
-            "aarch64-linux",
-            "aarch64-macos",
-            "x86_64-macos",
-        ] {
+        for platform in ["x86_64-linux", "aarch64-linux", "aarch64-macos"] {
             assert_eq!(
                 package_url("v0.1.22", platform),
                 format!(

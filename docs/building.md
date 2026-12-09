@@ -3,9 +3,10 @@
 ## Prerequisites
 
 - Rust, installed with rustup. The toolchain must support edition 2024.
-- zig 0.17.1, on `PATH`. The script checks it against OpenTUI's `.zig-version` and stops on a mismatch.
-- git, tar, and a network connection for the first build.
-- Linux or macOS, on x86_64 or aarch64. Windows is not supported.
+- curl, tar, and a network connection for the first build.
+- Linux on x86_64 or aarch64, or macOS on aarch64. Intel Macs and Windows are not supported.
+- Only to build the native library from source: git and zig 0.17.1 on `PATH`. The script checks zig against
+  OpenTUI's `.zig-version` and stops on a mismatch.
 - On macOS, the Xcode command line tools. OpenTUI's build reads the macOS SDK.
 - For release packages on Linux, `cargo-zigbuild` (`cargo install --locked cargo-zigbuild`).
 
@@ -24,9 +25,16 @@ scripts/build-opentui-native.sh
 cargo build
 ```
 
-The script fetches the OpenTUI tag of the pinned version into `.opentui-native/src`, builds the native library, and
-installs it in `.opentui-native/lib`. The first run takes about 3 minutes. Later runs exit at once while the pinned
-version is unchanged.
+The script downloads the prebuilt native library for the pinned version from this repository's
+`opentui-native-v<version>` prerelease, checks its SHA-256 sum, and installs `libopentui.a` and `opentui.h` in
+`.opentui-native/lib`. This takes a few seconds. Later runs exit at once while the pinned version is unchanged.
+
+If the prerelease has no asset for the host, or `OPENTUI_NATIVE_FROM_SOURCE=1` is set, the script fetches the OpenTUI
+tag into `.opentui-native/src` and builds the library with zig instead. That takes about 3 to 5 minutes.
+
+`.github/workflows/native.yml` builds the assets. It runs when `Cargo.toml` or the script changes on `main`, and on
+manual dispatch, and skips platforms that already have an asset. The prerelease stays out of `/releases/latest`, which
+`tuig update` reads. OpenTUI's own release zips are not used because their `libopentui.a` includes FFmpeg.
 The `opentui-sys` crate from crates.io does not ship the native library, so this step stays.
 `.cargo/config.toml` sets `OPENTUI_LIB_DIR` to that directory, so Cargo needs no other setup when you run it in
 the repository root. To link another library build, set `OPENTUI_LIB_DIR` to an absolute path. The environment wins over the config.
@@ -46,7 +54,9 @@ were generated from.
 
 1. Replace the `version` in `[workspace.dependencies]` in `Cargo.toml` with the new release, for example `=0.9.8`.
 2. Run `cargo update -p opentui`.
-3. Run `scripts/build-opentui-native.sh`. It rebuilds the library and checks the zig version the new release needs.
+3. Run `OPENTUI_NATIVE_FROM_SOURCE=1 scripts/build-opentui-native.sh`. It builds the library and checks the zig
+   version the new release needs. If that changed, update `ZIG_VERSION` in `ci.yml`, `native.yml` and `release.yml`.
+   Until the change reaches `main` and `native.yml` publishes the new assets, CI builds the library from source.
 4. Run `cargo clippy --all-targets -- -D warnings` and `cargo test`.
 
 ## ICU4X data
@@ -68,7 +78,7 @@ scripts/package.sh
 
 The script builds the native library, builds `tuig` with `cargo build --release --locked`, and writes
 `dist/tuig-<version>-<platform>.tar.gz` and a `.sha256` file. The platform is the host: `x86_64-linux`,
-`aarch64-linux`, `aarch64-macos` or `x86_64-macos`. The version comes from `[workspace.package]` in `Cargo.toml`, the value that also gives
+`aarch64-linux` or `aarch64-macos`. The version comes from `[workspace.package]` in `Cargo.toml`, the value that also gives
 `tuig --version`. The archive holds one directory with `tuig`, `LICENSE`, `README.md` and `licenses/`. The script
 fixes the owner, file order and time stamps, so the same inputs give the same archive. It needs `sha256sum` or
 `shasum`, and GNU or BSD tar.
@@ -77,7 +87,7 @@ OpenTUI is linked statically from `libopentui.a`. The binary needs no `OPENTUI_L
 The script checks this with `ldd` on Linux and `otool -L` on macOS. On macOS the `opentui-sys` build script links the
 system frameworks and libraries that the archive needs (AppKit, Foundation, ImageIO, CoreFoundation, CoreAudio,
 AudioToolbox, VideoToolbox, CoreMedia, CoreVideo, CoreServices, QuartzCore, libc++ and libobjc).
-The release profile in `Cargo.toml` uses fat LTO, one codegen unit and `strip = "symbols"`. It keeps `panic = "unwind"`
+The release profile in `Cargo.toml` uses thin LTO and `strip = "symbols"`. It keeps `panic = "unwind"`
 so the terminal restores on a panic.
 
 ### Supported platforms
@@ -87,7 +97,6 @@ so the terminal restores on a panic.
 | `x86_64-linux`  | `ubuntu-24.04`     | glibc 2.17     |
 | `aarch64-linux` | `ubuntu-24.04-arm` | glibc 2.17     |
 | `aarch64-macos` | `macos-15`         | macOS 13       |
-| `x86_64-macos`  | `macos-15-intel`   | macOS 13       |
 
 Linux binaries link through `cargo-zigbuild` with the target `<triple>.2.17`, and the native library is built for
 `<arch>-linux-gnu.2.17`. The runner image does not set the glibc floor. After the build, `package.sh` reads the highest
@@ -101,8 +110,9 @@ macOS builds use `MACOSX_DEPLOYMENT_TARGET=13.0`, equal to the zig target of the
 
 `.github/workflows/release.yml` runs a `rust-package` job for each platform after it creates the GitHub release. Each job
 runs `scripts/package.sh` and uploads the archive and its `.sha256` file with `gh release upload`. The zig version
-(`ZIG_VERSION`) is set once at the top of `release.yml` and of `ci.yml`. It must equal `.zig-version` of the pinned
-OpenTUI version. `ci.yml` builds the same Linux package as a CI artifact.
+(`ZIG_VERSION`) is set at the top of `release.yml`, `ci.yml` and `native.yml`. It must equal `.zig-version` of the
+pinned OpenTUI version. On pushes to `main`, `ci.yml` builds the same Linux package as a CI artifact. Pull requests
+skip that build.
 
 `tuig update` downloads the archive of the latest GitHub release (`package_url` in `tuig-cli/src/update.rs`), checks the
 SHA-256 sum, runs the new binary with `--version` and requires the output `tuig <version>` of that release, and replaces

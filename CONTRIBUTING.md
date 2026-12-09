@@ -4,7 +4,7 @@ Tuig is an early project. Small, complete changes are easier to review than broa
 
 ## Development setup
 
-You need Linux or macOS, Git, Rust, and zig 0.17.1. [docs/building.md](docs/building.md) lists every prerequisite.
+You need Linux or an Apple Silicon Mac, Git, Rust, and curl. [docs/building.md](docs/building.md) lists every prerequisite.
 
 ```sh
 git clone https://github.com/lucashutch/tuig.git

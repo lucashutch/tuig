@@ -5,7 +5,7 @@
 # tuig-<version>-<platform>/, with the tuig binary, LICENSE, README.md and licenses/. `tuig update` in tuig-cli
 # (package_stem and package_url) depends on this name and layout.
 #
-# The platform is the host: x86_64-linux, aarch64-linux, aarch64-macos or x86_64-macos.
+# The platform is the host: x86_64-linux, aarch64-linux or aarch64-macos. Intel Macs are not supported.
 #
 # Linux builds go through cargo-zigbuild (cargo install cargo-zigbuild) and link against glibc 2.17, so the binary runs
 # on any distribution with that glibc or a newer one. The script checks the highest GLIBC_ symbol version in the
@@ -27,8 +27,7 @@ case "$(uname -s)-$(uname -m)" in
   Linux-x86_64) PLATFORM=x86_64-linux TRIPLE=x86_64-unknown-linux-gnu ;;
   Linux-aarch64 | Linux-arm64) PLATFORM=aarch64-linux TRIPLE=aarch64-unknown-linux-gnu ;;
   Darwin-arm64 | Darwin-aarch64) PLATFORM=aarch64-macos TRIPLE=aarch64-apple-darwin ;;
-  Darwin-x86_64) PLATFORM=x86_64-macos TRIPLE=x86_64-apple-darwin ;;
-  *) echo "error: this script packages Linux and macOS on x86_64 and aarch64 only (see README.md)" >&2; exit 1 ;;
+  *) echo "error: this script packages Linux on x86_64 and aarch64, and macOS on aarch64 only (see README.md)" >&2; exit 1 ;;
 esac
 
 VERSION=$(sed -n '/^\[workspace.package\]$/,/^\[/s|^version = "\([0-9][^"]*\)"$|\1|p' "$ROOT_DIR/Cargo.toml")
