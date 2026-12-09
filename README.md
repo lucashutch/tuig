@@ -48,7 +48,7 @@ its pending Git read and releases the displayed document.
 
 ## Install
 
-Download the archive for your platform from the [latest release](https://github.com/lucashutch/tuig/releases/latest). The platforms are `x86_64-linux`, `aarch64-linux`, `x86_64-macos` and `aarch64-macos`. Each archive has a `.sha256` file beside it.
+Download the archive for your platform from the [latest release](https://github.com/lucashutch/tuig/releases/latest). The platforms are `x86_64-linux`, `aarch64-linux` and `aarch64-macos`. Intel Macs are not supported. Each archive has a `.sha256` file beside it.
 
 ```sh
 VERSION=0.2.0 PLATFORM=x86_64-linux

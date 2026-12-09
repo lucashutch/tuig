@@ -9,7 +9,7 @@ permissions:
 
 env:
   # Keep equal to .zig-version of the OpenTUI version pinned in Cargo.toml. build-opentui-native.sh stops on a mismatch.
-  # Change it here and in ci.yml.
+  # Change it here, in ci.yml and in native.yml.
   ZIG_VERSION: 0.17.1
   # cargo-zigbuild links the Linux binaries against glibc 2.17. Change it here and in ci.yml.
   CARGO_ZIGBUILD_VERSION: 0.24.1
@@ -50,8 +50,6 @@ jobs:
             runner: ubuntu-24.04-arm
           - platform: aarch64-macos
             runner: macos-15
-          - platform: x86_64-macos
-            runner: macos-15-intel
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@master
@@ -65,14 +63,6 @@ jobs:
         uses: taiki-e/install-action@v2
         with:
           tool: cargo-zigbuild@${{ env.CARGO_ZIGBUILD_VERSION }}
-      - name: Read the pinned OpenTUI version
-        id: opentui
-        run: echo "version=$(sed -n 's|^opentui = {.*version = "=\([0-9][0-9.]*\)".*|\1|p' Cargo.toml)" >> "$GITHUB_OUTPUT"
-      - name: Cache the OpenTUI native library
-        uses: actions/cache@v5
-        with:
-          path: .opentui-native
-          key: opentui-native-${{ matrix.platform }}-${{ steps.opentui.outputs.version }}-${{ hashFiles('scripts/build-opentui-native.sh') }}
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.platform }}
