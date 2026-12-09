@@ -15,9 +15,17 @@ all = "warn"
 # builds the native library from, because the crates do not ship that library. To bump it, see README.md.
 opentui = { version = "=0.9.17", features = ["tokio", "tree-sitter"] }
 
-# Release binary: LTO and one codegen unit shrink and speed up the code, strip drops symbols and debug info.
-# panic stays "unwind": the terminal restore runs from Drop, and tokio tasks isolate panics.
+# Release binary: thin LTO builds several times faster than fat LTO with one codegen unit, for a small cost in size and
+# speed. strip drops symbols and debug info. panic stays "unwind": the terminal restore runs from Drop, and tokio tasks
+# isolate panics.
 [profile.release]
-lto = "fat"
-codegen-units = 1
+lto = "thin"
 strip = "symbols"
+
+# Debug builds: line tables keep file and line numbers in backtraces but skip full debug info, which makes linking and
+# incremental builds faster. Dependencies keep no debug info at all.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
