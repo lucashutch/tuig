@@ -82,9 +82,41 @@ pub const PANE_TOP: u16 = 3;
 const LEFT_WIDTH: i64 = 28;
 const DETAILS_WIDTH: i64 = 44;
 
-/// The terminal window title, `tuig · <repository root>`. `renderer.setTerminalTitle` in `src/ui/runtime.ts`.
+/// The terminal window title, `tuig · <repository root>`, with the home directory shown as `~`.
+/// `renderer.setTerminalTitle` in `src/ui/runtime.ts`.
 pub(crate) fn window_title(root: &str) -> String {
-    format!("tuig · {root}")
+    let home = std::env::var("HOME").unwrap_or_default();
+    window_title_with_home(root, &home)
+}
+
+fn window_title_with_home(root: &str, home: &str) -> String {
+    let home = home.trim_end_matches('/');
+    let shown = match root.strip_prefix(home) {
+        Some(rest) if !home.is_empty() && (rest.is_empty() || rest.starts_with('/')) => {
+            format!("~{rest}")
+        }
+        _ => root.to_owned(),
+    };
+    format!("tuig · {shown}")
+}
+
+#[cfg(test)]
+mod window_title_tests {
+    use super::window_title_with_home;
+
+    #[test]
+    fn the_home_directory_shows_as_a_tilde() {
+        assert_eq!(
+            window_title_with_home("/home/me/src/repo", "/home/me"),
+            "tuig · ~/src/repo"
+        );
+        assert_eq!(window_title_with_home("/home/me", "/home/me/"), "tuig · ~");
+        assert_eq!(
+            window_title_with_home("/home/meta/repo", "/home/me"),
+            "tuig · /home/meta/repo"
+        );
+        assert_eq!(window_title_with_home("/srv/repo", ""), "tuig · /srv/repo");
+    }
 }
 
 pub enum Msg {
