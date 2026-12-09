@@ -1,8 +1,12 @@
 #!/bin/sh
-# Builds OpenTUI's native library at the version pinned in Cargo.toml and installs it in
-# .opentui-native/lib, where .cargo/config.toml points OPENTUI_LIB_DIR.
+# Installs OpenTUI's native library at the version pinned in Cargo.toml in .opentui-native/lib, where
+# .cargo/config.toml points OPENTUI_LIB_DIR.
 #
-# Needs git, zig (the version in OpenTUI's .zig-version) and a C toolchain that zig can drive. It does not need bun:
+# It first downloads the prebuilt library from this repository's opentui-native-v<version> release (see
+# .github/workflows/native.yml) and checks its SHA-256. That needs curl only. If the release has no asset for the host,
+# or OPENTUI_NATIVE_FROM_SOURCE=1 is set, it builds the library from source.
+#
+# A source build needs git, zig (the version in OpenTUI's .zig-version) and a C toolchain that zig can drive. It does not need bun:
 # the vendored Zig dependencies unpack with tar, and the build passes -Dvideo=false, so the library has no FFmpeg and no video support.
 # It builds for the host platform: Linux or macOS, x86_64 or aarch64. On macOS it also needs the Xcode command line
 # tools, because OpenTUI's build reads the macOS SDK (xcrun). Linux libraries link against glibc 2.17 symbols only.
@@ -34,6 +38,28 @@ if [ "$(cat "$LIB_DIR/.version" 2>/dev/null || true)" = "$VERSION" ] && [ -f "$L
   echo "native library for $VERSION is up to date: $LIB_DIR" >&2
   echo "$LIB_DIR"
   exit 0
+fi
+
+# The release assets hold libopentui.a and opentui.h, the files that the default static link needs.
+ASSET=opentui-native-$VERSION-$PLATFORM.tar.gz
+ASSET_URL=${OPENTUI_NATIVE_URL:-https://github.com/lucashutch/tuig/releases/download/opentui-native-$REF}/$ASSET
+sha256_check() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum -c "$1"; else shasum -a 256 -c "$1"; fi
+}
+if [ "${OPENTUI_NATIVE_FROM_SOURCE:-}" != 1 ] && command -v curl >/dev/null 2>&1; then
+  TMP=$(mktemp -d)
+  trap 'rm -rf "$TMP"' EXIT
+  if curl -fsSL --retry 3 -o "$TMP/$ASSET" "$ASSET_URL" && curl -fsSL --retry 3 -o "$TMP/$ASSET.sha256" "$ASSET_URL.sha256"; then
+    (cd "$TMP" && sha256_check "$ASSET.sha256" >/dev/null) || { echo "error: SHA-256 mismatch for $ASSET_URL" >&2; exit 1; }
+    rm -rf "$LIB_DIR"
+    mkdir -p "$LIB_DIR"
+    tar -xzf "$TMP/$ASSET" -C "$LIB_DIR"
+    echo "$VERSION" > "$LIB_DIR/.version"
+    echo "downloaded native library for $VERSION: $LIB_DIR" >&2
+    echo "$LIB_DIR"
+    exit 0
+  fi
+  echo "no prebuilt native library at $ASSET_URL; building from source" >&2
 fi
 
 SRC=$CACHE/src

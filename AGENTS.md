@@ -10,7 +10,7 @@ cargo clippy --all-targets --locked -- -D warnings
 cargo test --locked
 ```
 
-Build the OpenTUI native library once with `scripts/build-opentui-native.sh`. It needs zig 0.17.1.
+Install the OpenTUI native library once with `scripts/build-opentui-native.sh`. It downloads a prebuilt library. Only a source build (`OPENTUI_NATIVE_FROM_SOURCE=1`) needs zig 0.17.1.
 
 Do not commit generated output, logs, `target/`, `.opentui-native/`, or local planning files. Use disposable repositories when testing destructive Git operations.
 
